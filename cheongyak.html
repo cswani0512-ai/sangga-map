@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>청약 레이더</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{
+  --bg:#f4f5f7;--card:#fff;--ink:#16181d;--sub:#5b616e;--mute:#8a909c;--line:#e3e6eb;
+  --navy:#14213d;--accent:#2457d6;--accent-soft:#e8eefc;
+  --ok:#11845b;--ok-soft:#e3f5ec;--warn:#b26a00;--warn-soft:#fff1d6;--no:#c23a3a;--no-soft:#fde8e8;--chk:#4b5a75;--chk-soft:#e9edf3;
+  --sp:#7b3fd1;--r1:#2457d6;--r2:#3a8fd6;--rem:#e0631b;--opt:#c28a00;--win:#11845b;--ctr:#6b7280;
+  --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;padding:12px 16px 0;padding-top:max(12px,env(safe-area-inset-top))}
+.top-row{display:flex;align-items:center;gap:10px;max-width:1100px;margin:0 auto}
+.top h1{font-size:18px;margin:0;font-weight:800;letter-spacing:-.3px}
+.top .meta{font-size:12px;color:#b9c3d9;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer;font-size:13px}
+.tabs{display:flex;gap:2px;max-width:1100px;margin:10px auto 0;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:none;border:0;color:#b9c3d9;padding:9px 14px 11px;font-weight:700;font-size:15px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tab.on{color:#fff;border-bottom-color:#ffd166}
+main{max-width:1100px;margin:0 auto;padding:12px 12px 80px}
+.banner{border-radius:var(--r);padding:11px 14px;margin-bottom:10px;font-size:14px;display:flex;gap:10px;align-items:center}
+.banner.info{background:var(--accent-soft);color:#1b3d91}
+.banner.warn{background:var(--warn-soft);color:#7a4a00}
+.banner.err{background:var(--no-soft);color:#8f2020}
+.banner button{margin-left:auto;background:#fff;border:1px solid currentColor;color:inherit;border-radius:8px;padding:5px 10px;cursor:pointer;font-size:13px;font-weight:700;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.stat{background:var(--card);border-radius:var(--r);padding:10px 12px;border:1px solid var(--line)}
+.stat b{display:block;font-size:22px;font-weight:800;letter-spacing:-.5px}
+.stat span{font-size:12px;color:var(--sub)}
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;cursor:pointer;white-space:nowrap;color:var(--sub);font-weight:600}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip.dis{opacity:.45;cursor:not-allowed}
+.sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.search{flex:1 1 180px;min-width:150px;border:1px solid var(--line);border-radius:10px;padding:7px 11px;background:var(--card)}
+select.sel{border:1px solid var(--line);border-radius:10px;padding:6px 8px;background:var(--card);font-size:13px}
+.day{margin:14px 0 6px;display:flex;align-items:baseline;gap:8px}
+.day h3{margin:0;font-size:15px;font-weight:800}
+.day .dd{font-size:12px;color:var(--mute);font-weight:600}
+.day.today h3{color:var(--accent)}
+.ev{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px;cursor:pointer}
+.ev:hover,.card:hover{border-color:#c5ccd8}
+.ev .nm{font-weight:700;flex:1;min-width:0}
+.ev .nm small{display:block;font-weight:500;color:var(--sub);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-block;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:800;color:#fff;white-space:nowrap;min-width:44px;text-align:center}
+.p-sp{background:var(--sp)}.p-r1{background:var(--r1)}.p-r2{background:var(--r2)}.p-rem{background:var(--rem)}.p-opt{background:var(--opt)}.p-win{background:var(--win)}.p-ctr{background:var(--ctr)}.p-rc{background:#334155}
+.badge{display:inline-block;border-radius:6px;padding:2px 7px;font-size:12px;font-weight:800;white-space:nowrap}
+.b-ok{background:var(--ok-soft);color:var(--ok)}.b-warn{background:var(--warn-soft);color:var(--warn)}.b-no{background:var(--no-soft);color:var(--no)}.b-check{background:var(--chk-soft);color:var(--chk)}
+.mine{outline:2px solid var(--accent);outline-offset:-2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:13px 14px;cursor:pointer;display:flex;flex-direction:column;gap:7px}
+.card .row1{display:flex;gap:8px;align-items:flex-start}
+.card h4{margin:0;font-size:16px;font-weight:800;flex:1;letter-spacing:-.3px}
+.card .addr{font-size:12.5px;color:var(--sub)}
+.kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--sub)}
+.kv b{color:var(--ink);font-weight:700}
+.flags{display:flex;flex-wrap:wrap;gap:4px}
+.flag{font-size:11.5px;border-radius:5px;padding:1px 6px;background:#eef0f4;color:#3f4654;font-weight:700}
+.flag.hot{background:#fde8e8;color:#a32727}
+.next{display:flex;align-items:center;gap:8px;font-size:13px;border-top:1px dashed var(--line);padding-top:8px}
+.next .d{margin-left:auto;font-weight:800;color:var(--accent)}
+.star{background:none;border:0;font-size:19px;line-height:1;cursor:pointer;color:#c7ccd6;padding:0 2px}
+.star.on{color:#f5a400}
+.empty{text-align:center;color:var(--mute);padding:40px 10px;background:var(--card);border-radius:var(--r);border:1px dashed var(--line)}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:12px;color:var(--sub);font-weight:700;background:#fafbfc;position:sticky;top:0}
+td:first-child,th:first-child{text-align:left}
+.tbl{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:auto}
+.tbl tr.click{cursor:pointer}
+.tbl tr.click:hover td{background:#f7f9fc}
+.pos{color:var(--ok);font-weight:800}.neg{color:var(--no);font-weight:800}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:12px}
+.panel h3{margin:0 0 10px;font-size:15px;font-weight:800}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.field label{display:block;font-size:12.5px;color:var(--sub);font-weight:700;margin-bottom:5px}
+.field input,.field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;border:0;background:#fff;padding:8px 4px;cursor:pointer;font-size:13.5px;font-weight:700;color:var(--sub)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--navy);color:#fff}
+.hint{font-size:12px;color:var(--mute);margin-top:4px}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-weight:800;cursor:pointer}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.score{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.score div{background:#f7f8fa;border-radius:10px;padding:10px 4px;text-align:center}
+.score b{display:block;font-size:22px;font-weight:800}
+.score span{font-size:12px;color:var(--sub)}
+ul.rules{margin:0;padding-left:18px;font-size:13.5px;color:#2b3039}
+ul.rules li{margin:3px 0}
+.foot{font-size:12px;color:var(--mute);margin-top:18px;line-height:1.6}
+/* 상세 시트 */
+.sheet{position:fixed;inset:0;z-index:50;display:flex;justify-content:flex-end}
+.sheet.hidden{display:none}
+.sheet-bg{position:absolute;inset:0;background:rgba(15,20,30,.45)}
+.sheet-body{position:relative;background:var(--bg);width:min(620px,100%);height:100%;overflow-y:auto;box-shadow:-8px 0 30px rgba(0,0,0,.15);padding-bottom:40px}
+.sh-head{background:var(--card);padding:16px 16px 14px;border-bottom:1px solid var(--line);position:relative}
+@media (min-width:641px){.sh-head{position:sticky;top:0;z-index:2}}
+.sh-head h2{margin:0;font-size:19px;font-weight:800;letter-spacing:-.4px;padding-right:70px}
+.sh-close{position:absolute;right:12px;top:12px;border:0;background:#eef0f4;border-radius:8px;padding:6px 10px;cursor:pointer;font-weight:800}
+.sh-sec{padding:12px 14px 0}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.links a,.links button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;color:var(--navy);cursor:pointer}
+.judge{border-radius:var(--r);padding:12px 14px}
+.judge.ok{background:var(--ok-soft)}.judge.warn{background:var(--warn-soft)}.judge.no{background:var(--no-soft)}.judge.check{background:var(--chk-soft)}
+.judge h4{margin:0 0 6px;font-size:15px}
+.judge ul{margin:0;padding-left:18px;font-size:13.5px}
+.sched td{font-size:13.5px}
+.sched td:first-child{white-space:normal}
+.sched tr.past td{color:var(--mute)}
+.sched tr.me td{background:#eef3ff;font-weight:700}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sp-break{font-size:12.5px;color:var(--sub);text-align:left;white-space:normal}
+textarea.memo{width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;resize:vertical}
+@media (max-width:640px){
+  body{font-size:14.5px}
+  .stats{gap:6px}
+  .stat{padding:8px 8px}
+  .stat b{font-size:19px}
+  .stat span{font-size:11px;display:block;line-height:1.25}
+  .cards{grid-template-columns:1fr}
+  .form{grid-template-columns:1fr}
+  .sheet-body{width:100%}
+  th,td{padding:7px 6px}
+  .hide-m{display:none}
+  .sched td{font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <h1>청약 레이더</h1>
+    <span class="meta" id="meta">불러오는 중…</span>
+    <button class="icon-btn" id="reload" title="다시 불러오기">↻</button>
+  </div>
+  <nav class="tabs" id="tabs">
+    <button class="tab on" data-tab="sched">일정</button>
+    <button class="tab" data-tab="list">공고</button>
+    <button class="tab" data-tab="price">분양가</button>
+    <button class="tab" data-tab="me">내 자격</button>
+  </nav>
+</header>
+<main id="main"></main>
+<div class="sheet hidden" id="sheet"><div class="sheet-bg" data-close="1"></div><div class="sheet-body" id="sheetBody"></div></div>
+
+<script>
+/* ───────── 설정 ───────── */
+const DATA_SOURCES = [
+  "https://raw.githubusercontent.com/cswani0512-ai/sangga-map/main/data/cheongyak.json", // Actions가 갱신한 최신본
+  "data/cheongyak.json"                                                                  // GitHub Pages 사본
+];
+const RADAR_URL = "radar.html";   // 실거래 레이더
+const STORE_KEY = "cheongyak_radar_v1";
+
+/* ───────── 상태 ───────── */
+const qs = new URLSearchParams(location.search);
+const TODAY = qs.get("today") || isoLocal(new Date());
+let DATA = null, N = [], TAB = "sched", LOAD_ERR = null;
+const S = loadStore();
+const F = { sido:new Set(), kinds:new Set(), star:false, elig:false, q:"", status:"active", maxPrice:0, area:"all", sort:"next" };
+
+function loadStore(){
+  try{ const s = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; return Object.assign({profile:null,stars:{},memo:{},market:{},depositPct:10}, s); }
+  catch(e){ return {profile:null,stars:{},memo:{},market:{},depositPct:10}; }
+}
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); }catch(e){} }
+
+/* ───────── 도우미 ───────── */
+function isoLocal(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function addDays(iso,n){ const d=new Date(iso+"T00:00:00"); d.setDate(d.getDate()+n); return isoLocal(d); }
+function diffDays(a,b){ return Math.round((new Date(a+"T00:00:00")-new Date(b+"T00:00:00"))/864e5); }
+const WD="일월화수목금토";
+function md(iso){ if(!iso) return "-"; const d=new Date(iso+"T00:00:00"); return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`; }
+function range(s){ return s.from===s.to ? md(s.from) : `${md(s.from)}~${md(s.to)}`; }
+function dday(iso){ const k=diffDays(iso,TODAY); return k===0?"오늘":k>0?`D-${k}`:`D+${-k}`; }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function won(man,dec=2){ if(man==null||isNaN(man)) return "-"; if(Math.abs(man)>=10000){ return (man/10000).toFixed(dec).replace(/\.?0+$/,"")+"억"; } return Math.round(man).toLocaleString()+"만"; }
+function num(v,d=0){ return v==null?"-":Number(v).toLocaleString(undefined,{maximumFractionDigits:d}); }
+const PY = 3.305785;
+function pyeongPrice(m){ return (m.price && m.supply_area) ? m.price/(m.supply_area/PY) : null; }
+function place(n){ const sg=(n.sigungu||"").split(" "); return sg[sg.length-1] || n.sido || ""; }
+function mapLink(addr){ return "https://map.kakao.com/link/search/"+encodeURIComponent(String(addr||"").replace(/(번지)?\s*일대.*$/,"").replace(/\s*외\s*\d+필지.*$/,"")); }
+
+/* ───────── 일정 분류 ───────── */
+const RECEPT_KEYS = new Set(["spsply","r1_local","r1_gg","r1_etc","r2_local","r2_gg","r2_etc","general","rcept"]);
+function evType(n,s){
+  if(s.k==="spsply") return {t:"특공",c:"p-sp",o:1};
+  if(s.k.startsWith("r1_")) return {t:"1순위",c:"p-r1",o:2};
+  if(s.k.startsWith("r2_")) return {t:"2순위",c:"p-r2",o:3};
+  if(s.k==="general") return n.kind==="REMNDR"?{t:"무순위",c:"p-rem",o:2}:{t:"임의공급",c:"p-opt",o:2};
+  if(s.k==="rcept") return {t:"접수",c:"p-rc",o:2};
+  if(s.k==="winner") return {t:"발표",c:"p-win",o:5};
+  return {t:"계약",c:"p-ctr",o:6};
+}
+const SUBLABEL = {r1_local:"해당지역",r1_gg:"기타경기",r1_etc:"기타지역",r2_local:"해당지역",r2_gg:"기타경기",r2_etc:"기타지역"};
+
+function statusOf(n){
+  const rc = n.sched.filter(s=>RECEPT_KEYS.has(s.k));
+  const win = n.sched.find(s=>s.k==="winner"), ctr = n.sched.find(s=>s.k==="contract");
+  const t=TODAY;
+  if(rc.length){
+    const first = rc.reduce((a,s)=>s.from<a?s.from:a, rc[0].from), last = rc.reduce((a,s)=>s.to>a?s.to:a, rc[0].to);
+    if(t<first) return {k:"before",t:"접수 전"};
+    if(t<=last) return {k:"open",t:"접수 중"};
+  }
+  if(win && t<=win.from) return {k:"wait",t:"발표 대기"};
+  if(ctr && t<=ctr.to) return {k:"contract",t:"계약"};
+  const lastAny = n.sched.reduce((a,s)=>s.to>a?s.to:a,"");
+  if(lastAny && t<=lastAny) return {k:"wait",t:"진행 중"};
+  return {k:"done",t:"종료"};
+}
+function nextEvent(n){
+  const list = n.sched.filter(s=>s.to>=TODAY).sort((a,b)=>a.from.localeCompare(b.from));
+  return list[0] || null;
+}
+
+/* ───────── 자격 판정 (참고용) ─────────
+   근거: 주택공급에 관한 규칙 요약. 최종 기준은 입주자모집공고문 */
+const DEPOSIT = { // 민영주택 청약 예치금(만원) — 청약자 거주지 기준
+  "서울":[300,600,1000,1500], "부산":[300,600,1000,1500],
+  "인천":[250,400,700,1000], "대구":[250,400,700,1000], "광주":[250,400,700,1000], "대전":[250,400,700,1000], "울산":[250,400,700,1000],
+  "_":[200,300,400,500]
+};
+function depositNeed(sido, excl){
+  const t = DEPOSIT[sido] || DEPOSIT._;
+  if(excl==null) return t[0];
+  return excl<=85?t[0]:excl<=102?t[1]:excl<=135?t[2]:t[3];
+}
+const METRO = new Set(["서울","경기","인천"]);
+
+function judge(n,P){
+  if(!P) return null;
+  const R=[]; let level="ok", short="가능";
+  const houses=+P.houses, months=+P.months||0, dep=+P.deposit||0;
+  const regulated = n.flags && (n.flags.speculative || n.flags.adjusted);
+  const ranks = myRanks(n,P);
+  if(n.kind==="REMNDR"){
+    if(houses>0) return {level:"no",short:"불가",title:"신청 불가 — 무주택 세대구성원만",reasons:["무순위·잔여세대·계약취소 재공급은 2025.6.10부터 무주택 세대구성원만 신청할 수 있음","보유 주택(분양권·입주권 포함)이 있는 세대는 신청 불가"],ranks};
+    return {level:"ok",short:"가능",title:"신청 가능 (무주택)",reasons:["청약통장·가점과 무관한 추첨","거주지역 요건은 단지마다 다름 → 공고문의 '신청자격' 확인","당첨 시 재당첨 제한이 붙을 수 있음(규제지역·분양가상한제 단지)"],ranks};
+  }
+  if(n.kind==="OPT"){
+    return {level:"check",short:"확인",title:"공고 확인 — 사업주체가 자격을 정함",reasons:["임의공급은 미분양분을 사업주체가 공급하는 방식이라 자격·선정 방식이 공고마다 다름", houses>0?"유주택자 허용 여부를 공고문에서 확인":"무주택이면 대부분 신청 가능"],ranks};
+  }
+  // APT
+  const models = n.models||[];
+  const excls = models.map(m=>m.excl).filter(x=>x!=null);
+  const minEx = excls.length?Math.min(...excls):null, maxEx = excls.length?Math.max(...excls):null;
+  const needMonths = regulated?24:(METRO.has(n.sido)?12:6);
+  const needDep = depositNeed(P.sido, minEx);
+  const fail=[];
+  if(months<needMonths) fail.push(`통장 가입 ${needMonths}개월 필요(현재 ${months}개월)`);
+  if(n.dtl!=="국민" && dep<needDep) fail.push(`예치금 ${needDep}만원 필요(현재 ${dep}만원, 전용 ${minEx?Math.round(minEx):"-"}㎡ 기준)`);
+  if(regulated){
+    if(P.head!=="Y") fail.push("규제지역 1순위는 세대주만");
+    if(P.win5==="Y") fail.push("규제지역 1순위는 과거 5년 내 세대원 당첨 이력이 없어야 함");
+  }
+  if(n.dtl==="국민"){
+    if(houses>0) return {level:"no",short:"불가",title:"신청 불가 — 국민주택(공공분양)은 무주택 세대구성원만",reasons:["국민주택은 일반·특별공급 모두 무주택 세대구성원 요건","1순위는 가입기간과 함께 납입 인정 횟수(규제지역 24회 등)도 봐야 함 → 통장 은행 앱에서 확인"],ranks};
+    if(fail.length) return {level:"warn",short:"2순위만",title:"1순위 요건 미달 → 2순위",reasons:fail.concat(["국민주택 1순위는 납입 인정 횟수도 필요"]),ranks};
+    return {level:"ok",short:"가능",title:"신청 가능 (국민주택 1순위 추정)",reasons:["무주택 세대구성원 · 가입기간 충족","국민주택은 납입 인정 횟수·저축총액 순으로 당첨자 선정 → 통장 납입 인정액 확인","특별공급(신혼·생애최초·신생아 등)은 소득·자산 요건 공고 확인"],ranks};
+  }
+  // 민영
+  if(houses>=2 && regulated) fail.push("규제지역은 2주택 이상 세대 1순위 불가");
+  if(fail.length){
+    level="warn"; short="2순위만";
+    R.push(...fail);
+    R.push("1순위에서 미달·잔여가 있을 때만 2순위 기회 — 인기 단지는 사실상 어려움");
+    return {level,short,title:"1순위 요건 미달 → 2순위",reasons:R,ranks};
+  }
+  if(maxEx!=null && dep<depositNeed(P.sido,maxEx)) R.push(`전용 ${Math.round(maxEx)}㎡ 타입은 예치금 ${depositNeed(P.sido,maxEx)}만원 필요 → 작은 타입만 가능`);
+  if(houses===0){
+    R.unshift("1순위 · 가점제와 추첨제 모두 가능");
+    R.push("특별공급(신혼·생애최초·신생아·다자녀 등)은 유형별 소득·자산 요건 공고 확인");
+    if(P.score!=null) R.push(`내 가점 추정 ${P.score}점 — 인기 단지는 당첨 커트라인과 비교 필요`);
+  }else if(houses===1){
+    level="warn"; short="추첨만";
+    if(regulated){ R.unshift("1순위 가능하지만 가점제 대상 아님 → 추첨제 물량으로만 경쟁","추첨제는 무주택자 우선 배정 후 남은 물량을 1주택자와 함께 추첨 · 기존 주택 처분 조건"); }
+    else { R.unshift("1순위 가능 · 무주택기간 0점이라 가점제는 불리 → 추첨제 중심"); }
+    R.push("특별공급은 무주택 요건이라 불가");
+  }else{
+    level="warn"; short="추첨만";
+    R.unshift("비규제지역이라 1순위는 가능 · 가점제는 불리, 추첨제로 경쟁","특별공급은 무주택 요건이라 불가");
+  }
+  if(regulated) R.push("규제지역: 당첨 시 재당첨 제한·전매제한 등이 붙음 → 공고문 확인");
+  return {level,short,title: level==="ok"?"신청 가능":"조건부 — 불리한 편",reasons:R,ranks};
+}
+function myRanks(n,P){
+  if(!P || n.kind!=="APT") return {keys:[],note:""};
+  const same = P.sido===n.sido;
+  let local=false, note="";
+  if(same){
+    if(n.sido==="경기"){
+      const mine=(P.sigungu||"").replace(/\s/g,""), city=(n.sigungu||"").split(" ")[0];
+      local = !!mine && !!city && mine.startsWith(city.replace(/\s/g,"")) ;
+      note = local?"해당지역(같은 시·군)":"기타경기(경기 다른 시·군)";
+    }else{ local=true; note="해당지역"; }
+  }else if(METRO.has(P.sido) && METRO.has(n.sido)){
+    note="기타지역(수도권 다른 시·도)";
+  }else{ note="수도권 외 거주 — 공고문 확인"; }
+  const keys = local?["r1_local","r2_local"] : (same && n.sido==="경기")?["r1_gg","r2_gg"] : ["r1_etc","r2_etc"];
+  if(!local) note += (n.flags&&n.flags.large_site&&(n.sido==="경기"||n.sido==="인천")) ? " · 대규모 택지라 해당지역 밖에도 배정 물량 있음" : " · 해당지역 우선이라 마감되면 기회 적음";
+  return {keys,note};
+}
+function gajeom(P){
+  if(!P) return null;
+  const houses=+P.houses;
+  const ny = houses>0?null:(+P.homelessYears||0);
+  const s1 = houses>0?0 : ny<1?2 : Math.min(32, 2+2*Math.floor(ny));
+  const dep = Math.min(6, +P.dependents||0), s2 = 5+5*dep;
+  const m=+P.months||0, y=m/12;
+  const s3 = m<6?1 : y<1?2 : Math.min(17, 2+Math.floor(y));
+  return {s1,s2,s3,total:s1+s2+s3};
+}
+
+/* ───────── 데이터 불러오기 ───────── */
+async function fetchJson(url){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),8000);
+  try{ const r=await fetch(url+(url.includes("?")?"&":"?")+"t="+Date.now(),{signal:ctl.signal,cache:"no-store"}); if(!r.ok) throw new Error("HTTP "+r.status); return await r.json(); }
+  finally{ clearTimeout(t); }
+}
+async function load(){
+  document.getElementById("meta").textContent="불러오는 중…";
+  const srcs = qs.get("data") ? [qs.get("data")] : DATA_SOURCES;
+  const got = (await Promise.allSettled(srcs.map(fetchJson))).filter(x=>x.status==="fulfilled"&&x.value&&x.value.notices).map(x=>x.value);
+  if(!got.length){ LOAD_ERR="데이터 파일(data/cheongyak.json)을 아직 찾지 못했어요. GitHub Actions에서 '청약 레이더 수집'을 한 번 실행했는지 확인하세요."; DATA=null; N=[]; render(); return; }
+  got.sort((a,b)=>String(b.generated_at).localeCompare(String(a.generated_at)));
+  DATA=got[0]; LOAD_ERR=null;
+  N = DATA.notices.map(n=>{ n.models=n.models||[]; n.flags=n.flags||{}; return n; });
+  const g=DATA.generated_at?new Date(DATA.generated_at):null;
+  document.getElementById("meta").textContent = `${(DATA.regions||[]).join("·")} · ${N.length}건 · ${g?`${g.getMonth()+1}/${g.getDate()} ${String(g.getHours()).padStart(2,"0")}:${String(g.getMinutes()).padStart(2,"0")} 갱신`:""}`;
+  derive(); render();
+}
+function derive(){
+  const P=S.profile;
+  if(P){ const s=gajeom(P); P.score=s?s.total:null; }
+  for(const n of N){
+    n._st=statusOf(n); n._next=nextEvent(n); n._j=judge(n,P);
+    const ps=n.models.map(m=>m.price).filter(Boolean), pp=n.models.map(pyeongPrice).filter(Boolean);
+    n._pmin=ps.length?Math.min(...ps):null; n._pmax=ps.length?Math.max(...ps):null;
+    n._ppmin=pp.length?Math.min(...pp):null; n._ppmax=pp.length?Math.max(...pp):null;
+    n._units=n.total_units || n.models.reduce((a,m)=>a+(m.general||0)+(m.special||0),0) || null;
+  }
+}
+
+/* ───────── 공통 필터 ───────── */
+function kindKey(n){ return n.kind==="APT" ? (n.dtl==="국민"?"국민":"민영") : n.kind==="REMNDR"?"무순위":"임의"; }
+function passBase(n){
+  if(F.sido.size && !F.sido.has(n.sido)) return false;
+  if(F.kinds.size && !F.kinds.has(kindKey(n))) return false;
+  if(F.star && !S.stars[n.id]) return false;
+  if(F.elig && n._j && n._j.level==="no") return false;
+  return true;
+}
+function chipsHTML(withStatus){
+  const sidos=(DATA&&DATA.regions)||["서울","경기","인천"];
+  const c=(grp,val,label,on,dis)=>`<button class="chip ${on?"on":""} ${dis?"dis":""}" data-f="${grp}" data-v="${esc(val)}" ${dis?"disabled":""}>${label}</button>`;
+  let h = sidos.map(s=>c("sido",s,s,F.sido.has(s))).join("") + '<span class="sep"></span>'
+    + [["민영","민영"],["국민","공공(국민)"],["무순위","무순위·잔여"],["임의","임의공급"]].map(([v,l])=>c("kind",v,l,F.kinds.has(v))).join("")
+    + '<span class="sep"></span>' + c("star","1","★ 관심",F.star) + c("elig","1","넣을 수 있는 것만",F.elig,!S.profile);
+  return h;
+}
+function bindChips(root){
+  root.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>{
+    const g=b.dataset.f,v=b.dataset.v;
+    if(g==="sido"){ F.sido.has(v)?F.sido.delete(v):F.sido.add(v); }
+    else if(g==="kind"){ F.kinds.has(v)?F.kinds.delete(v):F.kinds.add(v); }
+    else if(g==="star") F.star=!F.star;
+    else if(g==="elig") F.elig=!F.elig;
+    render();
+  });
+}
+function badge(j){ return j?`<span class="badge b-${j.level}" title="${esc(j.title)}">${esc(j.short)}</span>`:""; }
+function starBtn(n){ return `<button class="star ${S.stars[n.id]?"on":""}" data-star="${esc(n.id)}" title="관심">${S.stars[n.id]?"★":"☆"}</button>`; }
+
+/* ───────── 화면: 일정 ───────── */
+function renderSched(){
+  const horizon=addDays(TODAY,45), wkEnd=addDays(TODAY,6);
+  const base=N.filter(passBase);
+  // 같은 날 같은 종류(예: 1순위 해당·기타)는 한 줄로
+  const groups=new Map();
+  for(const n of base){
+    for(const s of n.sched){
+      const isRc = RECEPT_KEYS.has(s.k);
+      let day = s.from;
+      if(isRc && s.from<TODAY && s.to>=TODAY) day=TODAY;           // 진행 중인 접수는 오늘에 표시
+      if(day<TODAY || day>horizon) continue;
+      const et=evType(n,s); const key=`${day}|${n.id}|${et.t}`;
+      if(!groups.has(key)) groups.set(key,{day,n,et,subs:[],s,keys:[]});
+      const g=groups.get(key); if(SUBLABEL[s.k]) g.subs.push(SUBLABEL[s.k]); g.keys.push(s.k);
+    }
+  }
+  const rows=[...groups.values()].sort((a,b)=>a.day.localeCompare(b.day)||a.et.o-b.et.o||a.n.name.localeCompare(b.n.name));
+  const todayRc=rows.filter(r=>r.day===TODAY&&RECEPT_KEYS.has(r.s.k)).length;
+  const weekRc=new Set(base.filter(n=>n.sched.some(s=>RECEPT_KEYS.has(s.k)&&s.to>=TODAY&&s.from<=wkEnd)).map(n=>n.id)).size;
+  const newCnt=base.filter(n=>n.first_seen && diffDays(TODAY,n.first_seen)<=7 && diffDays(TODAY,n.first_seen)>=0).length;
+  const winCnt=base.filter(n=>n.sched.some(s=>s.k==="winner"&&s.from>=TODAY&&s.from<=wkEnd)).length;
+  let h=topBanners();
+  h+=`<div class="stats">
+    <div class="stat"><b>${todayRc}</b><span>오늘 접수</span></div>
+    <div class="stat"><b>${weekRc}</b><span>7일 내 접수</span></div>
+    <div class="stat"><b>${newCnt}</b><span>새 공고 7일</span></div>
+    <div class="stat"><b>${winCnt}</b><span>7일 내 발표</span></div></div>`;
+  h+=`<div class="filters">${chipsHTML()}</div>`;
+  if(!rows.length){ h+=`<div class="empty">앞으로 45일 안에 조건에 맞는 일정이 없어요.<br>필터를 풀거나 '공고' 탭에서 지난 공고를 보세요.</div>`; return h; }
+  let cur="";
+  for(const r of rows){
+    if(r.day!==cur){ cur=r.day; const k=diffDays(r.day,TODAY); h+=`<div class="day ${k===0?"today":""}"><h3>${md(r.day)}</h3><span class="dd">${k===0?"오늘":k===1?"내일":"D-"+k}</span></div>`; }
+    const n=r.n, mineKeys=n._j&&n._j.ranks?n._j.ranks.keys:[];
+    const isMine = r.keys.some(k=>mineKeys.includes(k));
+    const subs=[...new Set(r.subs)];
+    const extra = r.s.k==="contract"?` ~${md(r.s.to)}` : subs.length?` · ${subs.join("·")}`:"";
+    h+=`<div class="ev ${isMine?"mine":""}" data-open="${esc(n.id)}">
+      <span class="pill ${r.et.c}">${r.et.t}</span>
+      <div class="nm">${esc(n.name)}<small>${esc(place(n))} · ${esc(n.kind_nm)}${esc(extra)}${isMine?" · 내 순위":""}</small></div>
+      ${badge(n._j)} ${starBtn(n)}</div>`;
+  }
+  return h;
+}
+
+/* ───────── 화면: 공고 목록 ───────── */
+function renderList(){
+  let list=N.filter(passBase).filter(n=>{
+    if(F.status==="active" && n._st.k==="done") return false;
+    if(F.status==="open" && !["before","open"].includes(n._st.k)) return false;
+    if(F.status==="done" && n._st.k!=="done") return false;
+    if(F.q){ const q=F.q.replace(/\s/g,""); const hay=(n.name+n.addr+(n.builder||"")+(n.developer||"")).replace(/\s/g,""); if(!hay.includes(q)) return false; }
+    if(F.maxPrice && n._pmin && n._pmin>F.maxPrice*10000) return false;
+    if(F.area!=="all"){
+      const ex=n.models.map(m=>m.excl).filter(Boolean);
+      const ok=ex.some(x=>F.area==="s"?x<=60:F.area==="m"?x>60&&x<=85:x>85);
+      if(ex.length && !ok) return false;
+    }
+    return true;
+  });
+  const sorters={
+    next:(a,b)=>((a._next?a._next.from:"9999")).localeCompare(b._next?b._next.from:"9999"),
+    announce:(a,b)=>String(b.announce||"").localeCompare(String(a.announce||"")),
+    pp:(a,b)=>(b._ppmax||0)-(a._ppmax||0),
+    price:(a,b)=>(a._pmin||9e9)-(b._pmin||9e9),
+  };
+  list.sort(sorters[F.sort]||sorters.next);
+  let h=topBanners();
+  h+=`<div class="filters"><input class="search" id="q" placeholder="단지명·주소·시공사 검색" value="${esc(F.q)}">
+    <select class="sel" id="fStatus"><option value="active">진행 중 전체</option><option value="open">접수 전·접수 중</option><option value="all">지난 공고 포함</option><option value="done">종료만</option></select>
+    <select class="sel" id="fPrice"><option value="0">분양가 전체</option>${[5,7,9,10,12,15,20].map(v=>`<option value="${v}">최저가 ${v}억 이하</option>`).join("")}</select>
+    <select class="sel" id="fArea"><option value="all">면적 전체</option><option value="s">전용 60㎡ 이하</option><option value="m">60~85㎡</option><option value="l">85㎡ 초과</option></select>
+    <select class="sel" id="fSort"><option value="next">다음 일정순</option><option value="announce">최근 공고순</option><option value="price">분양가 낮은순</option><option value="pp">평당가 높은순</option></select></div>`;
+  h+=`<div class="filters">${chipsHTML()}</div>`;
+  if(!list.length) return h+`<div class="empty">조건에 맞는 공고가 없어요.</div>`;
+  h+=`<div class="hint" style="margin:-4px 0 8px">${list.length}건 · 평당가는 공급면적·최고분양가 기준</div><div class="cards">`;
+  for(const n of list){
+    const f=n.flags||{}, nx=n._next, et=nx?evType(n,nx):null;
+    h+=`<div class="card" data-open="${esc(n.id)}">
+      <div class="row1"><h4>${esc(n.name)}</h4>${badge(n._j)}${starBtn(n)}</div>
+      <div class="addr">${esc(n.addr)}</div>
+      <div class="flags"><span class="flag">${esc(n.kind_nm)}</span><span class="flag">${esc(n._st.t)}</span>
+        ${f.speculative?'<span class="flag hot">투기과열</span>':""}${f.adjusted?'<span class="flag hot">조정대상</span>':""}${f.price_cap?'<span class="flag">분양가상한제</span>':""}${f.redevelop?'<span class="flag">정비사업</span>':""}${f.large_site?'<span class="flag">대규모택지</span>':""}${f.public_land?'<span class="flag">공공주택지구</span>':""}</div>
+      <div class="kv"><span>분양가 <b>${n._pmin?(n._pmin===n._pmax?won(n._pmin,1):won(n._pmin,1)+"~"+won(n._pmax,1)):"-"}</b></span><span>평당 <b>${n._ppmin?won(n._ppmin,0)+(n._ppmax!==n._ppmin?"~"+won(n._ppmax,0):""):"-"}</b></span><span>${n._units?num(n._units)+"세대":""}</span><span>공고 ${md(n.announce)}</span></div>
+      ${nx?`<div class="next"><span class="pill ${et.c}">${et.t}</span><span>${esc(nx.label)} ${range(nx)}</span><span class="d">${dday(nx.from)}</span></div>`:""}
+    </div>`;
+  }
+  return h+"</div>";
+}
+
+/* ───────── 화면: 분양가 통계 ───────── */
+let PRICE_MONTHS=12;
+function renderPrice(){
+  const since=addDays(TODAY,-Math.round(PRICE_MONTHS*30.4));
+  const groups=new Map();
+  for(const n of N){
+    if(n.kind!=="APT" || !n.announce || n.announce<since) continue;
+    if(F.sido.size && !F.sido.has(n.sido)) continue;
+    const key=`${n.sido} ${n.sigungu||""}`.trim();
+    if(!groups.has(key)) groups.set(key,{key,sido:n.sido,sg:n.sigungu||"",cnt:0,units:0,w:0,ws:0,mx:0,p84:[],ids:[]});
+    const g=groups.get(key); g.cnt++; g.ids.push(n.id);
+    for(const m of n.models){
+      const pp=pyeongPrice(m); const u=(m.general||0)+(m.special||0)||1;
+      if(pp){ g.ws+=pp*u; g.w+=u; g.mx=Math.max(g.mx,pp); }
+      g.units+=(m.general||0)+(m.special||0);
+      if(m.excl>=80 && m.excl<=86 && m.price) g.p84.push(m.price);
+    }
+  }
+  const rows=[...groups.values()].filter(g=>g.w>0).map(g=>({...g,avg:g.ws/g.w,a84:g.p84.length?g.p84.reduce((a,b)=>a+b,0)/g.p84.length:null})).sort((a,b)=>b.avg-a.avg);
+  let h=`<div class="filters">${((DATA&&DATA.regions)||[]).map(s=>`<button class="chip ${F.sido.has(s)?"on":""}" data-f="sido" data-v="${s}">${s}</button>`).join("")}<span class="sep"></span>
+    ${[6,12].map(m=>`<button class="chip ${PRICE_MONTHS===m?"on":""}" data-pm="${m}">최근 ${m}개월</button>`).join("")}</div>`;
+  if(!rows.length) return h+`<div class="empty">기간 안에 분양가 자료가 있는 APT 공고가 없어요.</div>`;
+  h+=`<div class="tbl"><table><thead><tr><th>지역</th><th>공고</th><th class="hide-m">세대</th><th>평균 평당가</th><th class="hide-m">최고 평당가</th><th>84㎡ 평균</th></tr></thead><tbody>`;
+  for(const r of rows){
+    h+=`<tr class="click" data-sg="${esc(r.sg||r.sido)}"><td><b>${esc(r.sg||r.sido)}</b> <span class="hint">${esc(r.sido)}</span></td><td>${r.cnt}</td><td class="hide-m">${num(r.units)}</td><td><b>${won(r.avg,0)}</b></td><td class="hide-m">${won(r.mx,0)}</td><td>${r.a84?won(r.a84,2):"-"}</td></tr>`;
+  }
+  h+=`</tbody></table></div><div class="foot">· 평당가 = 주택형별 최고분양가 ÷ 공급면적(평), 세대수 가중 평균 · 같은 단지 안에서도 층·동에 따라 실제 분양가는 더 낮을 수 있음<br>· 행을 누르면 그 지역 공고 목록으로 이동 · 비교용 시세는 <a href="${RADAR_URL}">실거래 레이더</a>에서 확인</div>`;
+  return h;
+}
+
+/* ───────── 화면: 내 자격 ───────── */
+function renderMe(){
+  const P=S.profile||{houses:"0",head:"Y",sido:"서울",sigungu:"",months:"",deposit:"",win5:"N",homelessYears:"",dependents:"0"};
+  const seg=(name,opts)=>`<div class="seg" data-seg="${name}">${opts.map(([v,l])=>`<button type="button" data-v="${v}" class="${String(P[name])===v?"on":""}">${l}</button>`).join("")}</div>`;
+  const sc=gajeom(Object.assign({},P));
+  let h=`<div class="panel"><h3>내 청약 조건</h3>
+  <div class="form">
+    <div class="field"><label>세대 보유 주택 수</label>${seg("houses",[["0","무주택"],["1","1주택"],["2","2주택 이상"]])}<div class="hint">세대원 전원 기준 · 분양권·입주권 포함</div></div>
+    <div class="field"><label>세대주인가요?</label>${seg("head",[["Y","세대주"],["N","세대원"]])}<div class="hint">규제지역(서울 전역 등) 1순위는 세대주만</div></div>
+    <div class="field"><label>거주 시·도</label><select id="pSido">${["서울","경기","인천","부산","대구","광주","대전","울산","세종","기타"].map(s=>`<option ${P.sido===s?"selected":""}>${s}</option>`).join("")}</select></div>
+    <div class="field"><label>거주 시·군·구</label><input id="pSg" value="${esc(P.sigungu)}" placeholder="예: 관악구 / 성남시"><div class="hint">경기는 같은 시·군이어야 '해당지역'</div></div>
+    <div class="field"><label>청약통장 가입기간(개월)</label><input id="pMonths" type="number" inputmode="numeric" min="0" value="${esc(P.months)}" placeholder="예: 60"></div>
+    <div class="field"><label>예치금(만원)</label><input id="pDep" type="number" inputmode="numeric" min="0" value="${esc(P.deposit)}" placeholder="예: 300"><div class="hint">민영 기준 서울 85㎡ 이하 300 · 102㎡ 이하 600 · 135㎡ 이하 1,000 · 전체 1,500</div></div>
+    <div class="field"><label>최근 5년 내 세대원 당첨 이력</label>${seg("win5",[["N","없음"],["Y","있음"]])}</div>
+    <div class="field"><label>무주택 기간(년) · 부양가족 수</label><div style="display:flex;gap:8px"><input id="pHy" type="number" min="0" step="0.5" value="${esc(P.homelessYears)}" placeholder="무주택 년수"><input id="pDp" type="number" min="0" max="6" value="${esc(P.dependents)}" placeholder="부양가족"></div><div class="hint">가점 계산용 · 무주택기간은 만 30세(또는 혼인) 이후부터</div></div>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" id="pSave">저장하고 공고에 반영</button>${S.profile?'<button class="btn ghost" id="pClear">지우기</button>':""}</div>
+  <div class="hint">이 기기 브라우저에만 저장돼요(서버·GitHub에 올라가지 않음).</div></div>`;
+  if(sc){
+    h+=`<div class="panel"><h3>가점 추정 (84점 만점)</h3><div class="score">
+      <div><b>${sc.total}</b><span>합계</span></div><div><b>${sc.s1}</b><span>무주택기간 /32</span></div><div><b>${sc.s2}</b><span>부양가족 /35</span></div><div><b>${sc.s3}</b><span>통장기간 /17</span></div></div>
+      <div class="hint" style="margin-top:8px">${+P.houses>0?"유주택 세대는 무주택기간 0점으로 계산":"무주택기간·부양가족 인정 기준은 공고문과 청약홈 가점계산기로 최종 확인"}</div></div>`;
+  }
+  h+=`<div class="panel"><h3>판정에 쓰는 규칙 (요약 · 참고용)</h3><ul class="rules">
+    <li><b>무순위·잔여세대·계약취소 재공급</b>: 2025.6.10부터 무주택 세대구성원만. 거주지역 요건은 단지별</li>
+    <li><b>규제지역(투기과열·조정대상, 서울 전역 등)</b> 민영 1순위: 통장 24개월 + 예치금 + 세대주 + 5년 내 당첨 이력 없음 + 2주택 이상 제외</li>
+    <li><b>비규제 수도권</b> 민영 1순위: 통장 12개월 + 예치금 (유주택자도 1순위, 가점은 불리)</li>
+    <li><b>1주택자</b>: 규제지역 가점제 대상 아님 → 추첨제 물량만, 기존 주택 처분 조건</li>
+    <li><b>국민주택(공공분양)·모든 특별공급</b>: 무주택 세대구성원</li>
+    <li>규제지역 여부는 공고마다 청약홈이 주는 투기과열·조정대상 표시를 그대로 씀</li>
+  </ul><div class="foot">최종 기준은 각 단지 입주자모집공고문과 청약홈 자격확인입니다. 이 화면은 공고를 고르는 1차 거름망이에요.</div></div>`;
+  return h;
+}
+function bindMe(root){
+  root.querySelectorAll("[data-seg]").forEach(sg=>sg.querySelectorAll("button").forEach(b=>b.onclick=()=>{ sg.querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on"); }));
+  const sv=root.querySelector("#pSave"); if(sv) sv.onclick=()=>{
+    const segv=n=>{ const b=root.querySelector(`[data-seg="${n}"] button.on`); return b?b.dataset.v:null; };
+    S.profile={houses:segv("houses"),head:segv("head"),win5:segv("win5"),sido:root.querySelector("#pSido").value,sigungu:root.querySelector("#pSg").value.trim(),
+      months:root.querySelector("#pMonths").value,deposit:root.querySelector("#pDep").value,homelessYears:root.querySelector("#pHy").value,dependents:root.querySelector("#pDp").value};
+    save(); derive(); TAB="sched"; render(); window.scrollTo(0,0);
+  };
+  const cl=root.querySelector("#pClear"); if(cl) cl.onclick=()=>{ S.profile=null; F.elig=false; save(); derive(); render(); };
+}
+
+/* ───────── 상세 ───────── */
+function openDetail(id){
+  const n=N.find(x=>x.id===id); if(!n) return;
+  const f=n.flags||{}, j=n._j, P=S.profile, mineKeys=j&&j.ranks?j.ranks.keys:[];
+  const mk=S.market[id]||"", dp=S.depositPct||10;
+  let h=`<div class="sh-head"><button class="sh-close" data-close="1">닫기 ✕</button>
+    <h2>${esc(n.name)} ${starBtn(n)}</h2>
+    <div class="addr" style="font-size:13px;color:var(--sub);margin-top:4px">${esc(n.addr)}</div>
+    <div class="flags" style="margin-top:8px"><span class="flag">${esc(n.kind_nm)}</span><span class="flag">${esc(n._st.t)}</span>
+      ${f.speculative?'<span class="flag hot">투기과열지구</span>':""}${f.adjusted?'<span class="flag hot">조정대상지역</span>':""}${f.price_cap?'<span class="flag">분양가상한제</span>':""}${f.redevelop?'<span class="flag">정비사업</span>':""}${f.large_site?'<span class="flag">대규모 택지</span>':""}${f.public_land?'<span class="flag">공공주택지구</span>':""}</div>
+    <div class="links">${n.url?`<a href="${esc(n.url)}" target="_blank" rel="noopener">청약홈 공고 ↗</a>`:""}${n.homepage?`<a href="${esc(/^https?:/.test(n.homepage)?n.homepage:"http://"+n.homepage)}" target="_blank" rel="noopener">분양 홈페이지 ↗</a>`:""}<a href="${mapLink(n.addr)}" target="_blank" rel="noopener">카카오맵 ↗</a><a href="${RADAR_URL}" target="_blank">실거래 레이더 ↗</a></div></div>`;
+  h+=`<div class="sh-sec"><div class="kv" style="background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px">
+    <span>공고 <b>${md(n.announce)}</b></span><span>공급 <b>${n._units?num(n._units)+"세대":"-"}</b></span><span>입주 <b>${n.move_in?String(n.move_in).replace(/^(\d{4})(\d{2}).*/,"$1.$2"):"-"}</b></span><span>시공 <b>${esc(n.builder||"-")}</b></span><span>시행 <b>${esc(n.developer||"-")}</b></span>${n.tel?`<span>문의 <b><a href="tel:${esc(n.tel)}">${esc(n.tel)}</a></b></span>`:""}</div></div>`;
+  if(j){
+    h+=`<div class="sh-sec"><div class="judge ${j.level}"><h4>${badge(j)} ${esc(j.title)}</h4><ul>${j.reasons.map(r=>`<li>${esc(r)}</li>`).join("")}${j.ranks&&j.ranks.note?`<li>내 접수 구분: <b>${esc(j.ranks.note)}</b></li>`:""}</ul></div></div>`;
+  }else{
+    h+=`<div class="sh-sec"><div class="banner info" style="margin:0">'내 자격'을 입력하면 이 단지에 넣을 수 있는지 판정해 드려요 <button data-go="me">입력</button></div></div>`;
+  }
+  h+=`<div class="sh-sec"><div class="tbl"><table class="sched"><thead><tr><th>일정</th><th>날짜</th><th></th></tr></thead><tbody>`;
+  for(const s of n.sched){
+    const et=evType(n,s), past=s.to<TODAY, me=mineKeys.includes(s.k);
+    h+=`<tr class="${past?"past":""} ${me?"me":""}"><td><span class="pill ${et.c}" style="min-width:0;margin-right:6px">${et.t}</span>${esc(s.label)}${me?" ← 내 순위":""}</td><td>${range(s)}</td><td>${past?"지남":dday(s.from)}</td></tr>`;
+  }
+  h+=`</tbody></table></div></div>`;
+  // 주택형
+  if(n.models.length){
+    h+=`<div class="sh-sec"><div class="panel" style="margin:0 0 10px"><h3>시세 비교 · 필요 현금</h3><div class="calc">
+      <div class="field"><label>비교 시세 (인근 신축 전용 84㎡, 억)</label><input id="mk" type="number" step="0.1" min="0" value="${esc(mk)}" placeholder="예: 14.5"></div>
+      <div class="field"><label>계약금 비율(%)</label><input id="dp" type="number" step="5" min="0" max="50" value="${esc(dp)}"></div></div>
+      <div class="hint">시세는 <a href="${RADAR_URL}" target="_blank">실거래 레이더</a> '시세판단'에서 확인해 넣으세요 · 타입별 예상 시세는 전용면적에 비례해 단순 환산</div></div>
+      <div class="tbl"><table id="mtbl"><thead><tr><th>주택형</th><th class="hide-m">전용</th><th class="hide-m">공급</th><th class="hide-m">세대(일반/특공)</th><th>최고 분양가</th><th>평당</th><th>계약금</th><th>예상 차익</th></tr></thead><tbody>${modelRows(n,mk,dp)}</tbody></table></div>
+      <div class="hint" style="margin-top:6px">행을 누르면 면적·세대수·특별공급 유형별 세대수를 볼 수 있어요</div></div>`;
+  }else{
+    h+=`<div class="sh-sec"><div class="empty" style="padding:18px">주택형별 분양가 자료가 없어요 — 청약홈 공고문에서 확인하세요.</div></div>`;
+  }
+  h+=`<div class="sh-sec"><div class="panel"><h3>메모</h3><textarea class="memo" id="memo" placeholder="임장 메모, 커트라인, 판단 근거…">${esc(S.memo[id]||"")}</textarea></div></div>`;
+  const body=document.getElementById("sheetBody"); body.innerHTML=h; body.scrollTop=0;
+  document.getElementById("sheet").classList.remove("hidden"); document.body.style.overflow="hidden";
+  const upd=()=>{ const m=body.querySelector("#mk").value, d=body.querySelector("#dp").value; S.market[id]=m; S.depositPct=+d||0; save(); body.querySelector("#mtbl tbody").innerHTML=modelRows(n,m,+d||0); bindModelRows(body); };
+  const mki=body.querySelector("#mk"); if(mki){ mki.oninput=upd; body.querySelector("#dp").oninput=upd; }
+  body.querySelector("#memo").oninput=e=>{ S.memo[id]=e.target.value; save(); };
+  bindModelRows(body); bindCommon(body);
+  history.replaceState(null,"","#"+encodeURIComponent(id));
+}
+function modelRows(n,mk,dp){
+  const m84=parseFloat(mk);
+  return n.models.map((m,i)=>{
+    const pp=pyeongPrice(m), est=(m84>0&&m.excl)?m84*10000*(m.excl/84):null, gap=(est&&m.price)?est-m.price:null;
+    const spTxt=Object.entries(m.sp||{}).map(([k,v])=>`${k} ${v}`).join(" · ");
+    return `<tr class="click" data-mi="${i}"><td><b>${esc(tyShort(m))}</b></td><td class="hide-m">${m.excl?num(m.excl,2)+"㎡":"-"}</td><td class="hide-m">${m.supply_area?num(m.supply_area,1)+"㎡":"-"}</td>
+      <td class="hide-m">${num(m.general)}/${num(m.special)}</td><td><b>${won(m.price)}</b></td><td>${pp?won(pp,0):"-"}</td><td>${m.price?won(m.price*dp/100,1):"-"}</td>
+      <td class="${gap==null?"":gap>=0?"pos":"neg"}">${gap==null?"-":(gap>=0?"+":"")+won(gap,1)}</td></tr>
+      <tr class="spr" data-sp="${i}" style="display:none"><td colspan="8" class="sp-break">전용 ${m.excl?num(m.excl,2)+"㎡":"-"} · 공급 ${m.supply_area?num(m.supply_area,1)+"㎡":"-"} · 일반 ${num(m.general)}세대 · 특공 ${num(m.special)}세대${spTxt?`<br>특별공급: ${esc(spTxt)}`:""}</td></tr>`;
+  }).join("");
+}
+function tyShort(m){ const t=String(m.ty||""); const suf=(t.match(/[A-Za-z가-힣]+$/)||[""])[0]; return m.excl?`${num(m.excl,2)}${suf}`:t.replace(/^0+/,""); }
+function bindModelRows(root){
+  root.querySelectorAll("tr[data-mi]").forEach(tr=>tr.onclick=()=>{ const x=root.querySelector(`tr[data-sp="${tr.dataset.mi}"]`); if(x) x.style.display=x.style.display==="none"?"":"none"; });
+}
+function closeSheet(){ document.getElementById("sheet").classList.add("hidden"); document.body.style.overflow=""; if(location.hash) history.replaceState(null,"",location.pathname+location.search); }
+
+/* ───────── 공통 ───────── */
+function topBanners(){
+  let h="";
+  if(DATA && DATA.generated_at){
+    const age=diffDays(TODAY,DATA.generated_at.slice(0,10));
+    if(age>=2) h+=`<div class="banner warn">데이터가 ${age}일 전 것이에요. GitHub Actions '청약 레이더 수집'이 멈췄는지 확인하세요.</div>`;
+    const bad=Object.entries(DATA.status||{}).filter(([k,v])=>!v.ok);
+    if(bad.length) h+=`<div class="banner warn">일부 자료를 못 받았어요: ${bad.map(([k,v])=>({APT:"APT",REMNDR:"무순위·잔여",OPT:"임의공급"}[k]||k)).join(", ")} (이전 자료 유지)</div>`;
+  }
+  if(!S.profile) h+=`<div class="banner info">내 자격을 입력하면 넣을 수 있는 공고만 골라 보여드려요 <button data-go="me">입력하기</button></div>`;
+  return h;
+}
+function bindCommon(root){
+  root.querySelectorAll("[data-open]").forEach(el=>el.addEventListener("click",e=>{ if(e.target.closest("[data-star]")) return; openDetail(el.dataset.open); }));
+  root.querySelectorAll("[data-star]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const id=b.dataset.star; if(S.stars[id]) delete S.stars[id]; else S.stars[id]=1; save(); document.querySelectorAll(`[data-star="${CSS.escape(id)}"]`).forEach(x=>{ x.classList.toggle("on",!!S.stars[id]); x.textContent=S.stars[id]?"★":"☆"; }); if(F.star) render(); });
+  root.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{ closeSheet(); TAB=b.dataset.go; render(); window.scrollTo(0,0); });
+}
+function render(){
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.tab===TAB));
+  const main=document.getElementById("main");
+  if(!DATA && TAB!=="me"){
+    main.innerHTML = LOAD_ERR?`<div class="banner err">${esc(LOAD_ERR)}</div><div class="empty">처음 설정: 공공데이터포털 '청약홈 분양정보 조회 서비스' 활용신청 → 저장소 Secrets에 DATA_GO_KR_KEY 등록 → Actions에서 실행</div>`:`<div class="empty">불러오는 중…</div>`;
+    if(LOAD_ERR) document.getElementById("meta").textContent="데이터 없음";
+    return;
+  }
+  main.innerHTML = TAB==="sched"?renderSched():TAB==="list"?renderList():TAB==="price"?renderPrice():renderMe();
+  bindChips(main); bindCommon(main);
+  if(TAB==="list"){
+    const q=main.querySelector("#q"); q.oninput=()=>{ F.q=q.value; clearTimeout(q._t); q._t=setTimeout(()=>{ const pos=q.selectionStart; render(); const nq=document.getElementById("q"); nq.focus(); nq.setSelectionRange(pos,pos); },250); };
+    for(const [id,key] of [["fStatus","status"],["fPrice","maxPrice"],["fArea","area"],["fSort","sort"]]){ const el=main.querySelector("#"+id); el.value=String(F[key]); el.onchange=()=>{ F[key]= key==="maxPrice"?+el.value:el.value; render(); }; }
+  }
+  if(TAB==="price"){
+    main.querySelectorAll("[data-pm]").forEach(b=>b.onclick=()=>{ PRICE_MONTHS=+b.dataset.pm; render(); });
+    main.querySelectorAll("tr[data-sg]").forEach(tr=>tr.onclick=()=>{ F.q=tr.dataset.sg.split(" ").pop(); F.status="all"; TAB="list"; render(); window.scrollTo(0,0); });
+  }
+  if(TAB==="me") bindMe(main);
+}
+document.getElementById("tabs").onclick=e=>{ const b=e.target.closest(".tab"); if(!b) return; TAB=b.dataset.tab; render(); window.scrollTo(0,0); };
+document.getElementById("sheet").addEventListener("click",e=>{ if(e.target.dataset.close) closeSheet(); });
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheet(); });
+document.getElementById("reload").onclick=load;
+load().then(()=>{ if(location.hash){ const id=decodeURIComponent(location.hash.slice(1)); if(N.some(n=>n.id===id)) openDetail(id); } });
+</script>
+</body>
+</html>
